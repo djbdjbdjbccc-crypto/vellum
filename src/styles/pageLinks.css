@@ -1,0 +1,199 @@
+.page-link-dialog {
+  margin: auto;
+  width: min(440px, calc(100vw - 28px));
+  padding: 16px;
+  border-radius: 14px;
+  color: var(--text-primary);
+  border: 1px solid var(--border-subtle);
+  box-shadow: var(--shadow-lg);
+  background: var(--bg-elevated);
+  max-height: 86vh;
+  font: 13px/1.55 var(--font-sans);
+}
+.page-link-dialog::backdrop {
+  background: var(--bg-overlay);
+}
+.page-link-dialog header,
+.page-connections header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
+  font-size: 15px;
+}
+.page-link-dialog button,
+.connection-row,
+.link-source,
+.local-graph-info button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  text-align: left;
+  border: none;
+  border-radius: 7px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  padding: 8px;
+  overflow-wrap: anywhere;
+}
+.page-link-dialog header button {
+  padding: 5px;
+}
+.page-link-dialog .vellum-input {
+  width: 100%;
+  height: 36px;
+  font-size: 14px;
+}
+.page-link-dialog p,
+.page-connections p {
+  font-size: 12px;
+  color: var(--text-muted);
+  margin: 8px 0;
+  line-height: 1.65;
+}
+.page-link-dialog p[role="alert"],
+.page-connections p[role="alert"] {
+  color: var(--danger);
+}
+.link-results {
+  max-height: min(42vh, 310px);
+  overflow: auto;
+  margin-top: 8px;
+}
+.link-results button,
+.local-graph-info button {
+  width: 100%;
+}
+.link-results button svg {
+  flex: none;
+  color: var(--text-muted);
+}
+.link-results button[data-active="true"],
+.page-link-dialog button:hover,
+.local-graph-info button:hover {
+  background: var(--bg-subtle);
+}
+.link-results small,
+.connection-row small {
+  display: block;
+  font-size: 11.5px;
+  color: var(--text-muted);
+}
+.page-link-dialog .pending-link {
+  margin-top: 8px;
+  width: 100%;
+  color: var(--accent);
+  background: var(--accent-soft);
+}
+.page-connections-trigger[aria-pressed="true"] {
+  color: var(--accent);
+  background: var(--accent-soft);
+}
+.page-connections {
+  flex: 1;
+  overflow: auto;
+  padding: 12px 14px;
+  font: 13px/1.55 var(--font-sans);
+}
+.page-connections h4 {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 13px;
+  font-weight: 550;
+  margin: 18px 0 6px;
+  color: var(--text-secondary);
+}
+.page-connections h4 svg {
+  width: 15px;
+  height: 15px;
+  color: var(--accent);
+}
+.page-connections h4 span {
+  color: var(--text-muted);
+  font-size: 12px;
+  font-weight: normal;
+}
+.connection-row {
+  width: 100%;
+  display: grid;
+  gap: 3px;
+  margin: 4px 0;
+  padding: 10px 12px;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-subtle);
+}
+.connection-row span {
+  color: var(--text-secondary);
+  font-size: 12px;
+  white-space: normal;
+}
+button.connection-row:hover:not(:disabled) {
+  border-color: var(--accent);
+}
+.connection-row:disabled {
+  cursor: default;
+  color: var(--text-muted);
+}
+.connection-row .vellum-pill-btn {
+  justify-self: start;
+  margin-top: 4px;
+}
+.link-source {
+  padding: 0;
+  color: var(--accent);
+}
+.page-connections details {
+  border-top: 1px solid var(--border-subtle);
+  margin-top: 18px;
+  padding-top: 12px;
+}
+.page-connections summary,
+.local-graph-info summary {
+  cursor: pointer;
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+.local-graph-info {
+  font-size: 12px;
+  color: var(--text-muted);
+  padding: 10px 14px;
+  max-height: 35%;
+  overflow: auto;
+}
+.local-graph-info summary {
+  margin-top: 5px;
+}
+.vellum-inspector .close-connections {
+  display: none;
+}
+@media (max-width: 1100px) {
+  .vellum-inspector .close-connections {
+    display: inline-flex;
+    width: 26px;
+    height: 26px;
+  }
+}
+.tiptap .paragraph-id {
+  color: var(--text-muted);
+  font: 11px/1.3 var(--font-mono);
+  font-weight: normal;
+  vertical-align: middle;
+}
+body:has(.page-link-dialog[open]) .context-tools {
+  visibility: hidden;
+}
+@media (max-width: 480px) {
+  .page-connections-trigger {
+    padding: 4px 7px;
+  }
+  .page-connections-trigger svg {
+    display: none;
+  }
+  .context-tools button {
+    min-width: 26px;
+    padding-inline: 4px;
+    font-size: 12px;
+  }
+}

@@ -1,0 +1,157 @@
+.db-editor {
+  margin: auto;
+  padding: 0;
+  width: min(480px, 92vw);
+  max-height: 90vh;
+  background: var(--bg-elevated);
+  color: var(--text-primary);
+  border: 1px solid var(--border-subtle);
+  border-radius: 14px;
+  box-shadow: var(--shadow-lg);
+  font: 13px/1.5 var(--font-sans);
+}
+.db-editor::backdrop {
+  background: var(--bg-overlay);
+}
+.db-editor header,
+.db-editor footer,
+.db-selected {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.db-editor header {
+  padding: 16px 20px 0;
+  font-size: 15px;
+}
+.db-editor footer {
+  justify-content: flex-end;
+  padding: 12px 20px;
+  border-top: 1px solid var(--border-subtle);
+}
+.db-editor fieldset {
+  border: 0;
+  margin: 0;
+  padding: 18px 20px;
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+}
+.db-editor label {
+  display: grid;
+  gap: 5px;
+  font-size: 12px;
+  color: var(--text-secondary);
+  min-width: 0;
+}
+.db-editor .vellum-input {
+  min-width: 0;
+  width: 100%;
+  height: 34px;
+  color: var(--text-primary);
+  background: var(--bg-app);
+}
+.db-editor textarea.vellum-input {
+  height: 88px;
+  resize: vertical;
+  font: 13px/1.6 var(--font-mono);
+}
+.db-editor .db-check,
+.db-editor .db-candidates label {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  cursor: pointer;
+}
+.db-editor input[type="checkbox"] {
+  accent-color: var(--accent);
+}
+.db-pair {
+  display: grid;
+  grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+  gap: 12px;
+}
+.db-editor small,
+.db-selected {
+  display: block;
+  color: var(--text-muted);
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+.db-selected {
+  display: flex;
+}
+.db-candidates {
+  max-height: 40vh;
+  overflow: auto;
+}
+.db-candidates label {
+  padding: 7px 8px;
+  border-radius: 6px;
+  overflow-wrap: anywhere;
+}
+.db-candidates label span {
+  font-size: 13px;
+  color: var(--text-primary);
+}
+.db-editor button:not(.vellum-pill-btn),
+.db-edit-column {
+  background: transparent;
+  border: none;
+  padding: 4px 6px;
+  color: var(--text-secondary);
+  display: inline-flex;
+  align-items: center;
+  border-radius: 5px;
+}
+.db-editor button:not(.vellum-pill-btn):hover,
+.db-edit-column:hover,
+.db-candidates label:hover {
+  background: var(--bg-hover);
+}
+.db-candidates label:has(:checked) {
+  background: var(--accent-soft);
+}
+.db-editor [role="alert"] {
+  padding: 4px 20px 12px;
+  color: var(--danger);
+  overflow-wrap: anywhere;
+}
+.db-editor button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.db-links,
+.db-insert {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  align-items: center;
+}
+.db-links {
+  max-width: 320px;
+}
+.db-links button {
+  border: none;
+  gap: 4px;
+}
+.db-links button:disabled {
+  color: var(--danger);
+  background: var(--danger-soft);
+}
+.db-links span {
+  max-width: 160px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  overflow: hidden;
+}
+.db-editor .db-insert button:not(.vellum-pill-btn) {
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: 12px;
+}
+.db-insert {
+  max-height: 110px;
+  overflow: auto;
+}

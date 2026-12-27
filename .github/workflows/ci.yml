@@ -1,0 +1,88 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+# Least privilege: read-only access to repository contents, zero publish or write credentials on PRs.
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  windows-verify:
+    name: Windows x64 Build, Test & Package Smoke
+    runs-on: windows-latest
+    timeout-minutes: 35
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: "npm"
+
+      - name: Setup Python 3.12 test environment
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Setup Rust stable toolchain
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache Cargo registry and target
+        uses: Swatinem/rust-cache@v2
+
+      - name: Verify Vellum version consistency
+        shell: pwsh
+        run: node scripts/check-version.cjs
+
+      - name: Install locked frontend dependencies & run unit tests
+        shell: pwsh
+        run: |
+          Remove-Item Env:NODE_PATH -ErrorAction SilentlyContinue
+          npm ci
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          npm test
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          npm run build
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Install locked Python test sample dependencies & run sidecar tests
+        shell: pwsh
+        run: |
+          python -m venv .venv
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $py = (Resolve-Path .venv\Scripts\python.exe).Path
+          & $py -m pip install --upgrade pip
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          & $py -m pip install -r tests/requirements.txt
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          & $py -m unittest discover -s tools -v
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Run Rust workspace unit & integration tests (--locked)
+        shell: pwsh
+        run: |
+          $env:CARGO_TARGET_DIR = (node scripts/cargo-target.cjs).Trim()
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          cargo test --workspace --locked
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Build release archive & verify unzipped package (headless + MCP + Web)
+        shell: pwsh
+        run: |
+          $env:PYTHON = (Resolve-Path .venv\Scripts\python.exe).Path
+          .\scripts\build-release.ps1 -SkipNpmCi
+          .\scripts\verify-release.ps1 -SkipDesktopUi
+          node tests/release-guards.cjs
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }

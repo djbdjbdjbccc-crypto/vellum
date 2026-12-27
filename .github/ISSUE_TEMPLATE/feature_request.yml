@@ -1,0 +1,30 @@
+name: 功能建议 (Feature Request)
+description: 提出围绕 Notion × Obsidian 本地工作空间的改进建议
+title: "[Feature] "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: scenario
+    attributes:
+      label: 你遇到的真实使用场景
+      description: 你在写作、管理项目、整理研究资料或协同外部 Markdown 工具时遇到了什么不便？
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: 期望的交互与文件表现
+      description: 如果涉及笔记或多维数据库，请说明它在界面上如何操作、在磁盘 `.md` 或 JSON 中如何保持可读与可迁移
+    validations:
+      required: true
+  - type: dropdown
+    id: scope
+    attributes:
+      label: 所属模块边界
+      options:
+        - 通用工作空间核心（编辑器 / 双链 / 文件树 / 搜索）
+        - 多维数据库 / 公式 / 白板 / 图谱
+        - 文档格式离线导入导出
+        - 可选模块（学习中心 / AI 助手 / MCP 接口 / 插件主题）
+    validations:
+      required: true

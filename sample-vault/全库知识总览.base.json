@@ -1,0 +1,23 @@
+{
+  "id": "base-all-notes-001",
+  "name": "全库知识总览 (Bases)",
+  "icon": "🔍",
+  "description": "Obsidian Bases 风格跨目录动态查询视图：实时聚合整个 Vault 中的全部 Markdown 笔记。",
+  "mode": "query",
+  "source": {
+    "folder": null,
+    "tags": [],
+    "all_vault": true
+  },
+  "columns": [
+    { "id": "title", "name": "笔记标题", "col_type": "title", "width": 240 },
+    { "id": "tags", "name": "标签", "col_type": "multi_select", "width": 180 },
+    { "id": "status", "name": "状态", "col_type": "status", "width": 120 },
+    { "id": "updated_at", "name": "最近更新", "col_type": "updated_time", "width": 160 }
+  ],
+  "views": [
+    { "id": "table", "name": "全库表格", "view_type": "table", "filters": [], "sorts": [] },
+    { "id": "gallery", "name": "知识卡片", "view_type": "gallery", "filters": [], "sorts": [] },
+    { "id": "list", "name": "紧凑列表", "view_type": "list", "filters": [], "sorts": [] }
+  ]
+}

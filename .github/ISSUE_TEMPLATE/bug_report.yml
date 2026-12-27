@@ -1,0 +1,58 @@
+name: 缺陷报告 (Bug Report)
+description: 报告功能异常、崩溃、数据往返偏差或界面交互问题（请先移除个人隐私信息）
+title: "[Bug] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        感谢反馈！**隐私提醒**：请勿粘贴包含真实个人笔记、本机用户名绝对路径、API Key 或中转站令牌的原始内容，请改用最小合成示例描述问题。
+  - type: input
+    id: version
+    attributes:
+      label: Vellum 版本号与包来源
+      description: 例如 v0.2.0 便携版 ZIP / 从源码 main 构建
+      placeholder: "v0.2.0 (Windows x64 ZIP)"
+    validations:
+      required: true
+  - type: dropdown
+    id: entry
+    attributes:
+      label: 运行入口
+      options:
+        - 桌面端 (Vellum.exe / vellum-desktop)
+        - 独立本地 Web 服务 (vellum-server.exe + 浏览器)
+        - MCP Stdio (vellum-mcp.exe)
+        - MCP Streamable HTTP (127.0.0.1:3847/mcp)
+        - 源码构建 / 测试脚本
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: 系统与可选环境版本
+      description: Windows 版本、WebView2/浏览器版本，若涉及扩展导入请注明 Python 版本
+      placeholder: "Windows 11 24H2 x64, WebView2 131.x, 无 Python"
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: 最小复现步骤与合成样本
+      description: 请用空白测试库或几行合成 Markdown 描述如何一步步重现该问题
+      placeholder: |
+        1. 新建空白测试库，创建 `test.md` 写入以下内容：
+           ```markdown
+           # 示例
+           ```
+        2. 点击 ...
+        3. 观察到 ...
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: 预期行为 vs 实际结果
+      description: 说明你期望发生什么，以及磁盘上的 `.md` 原文或界面实际发生了什么
+    validations:
+      required: true

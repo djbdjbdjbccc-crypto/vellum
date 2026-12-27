@@ -1,0 +1,405 @@
+/* Short, interruptible responses. Keep editor content and caret in place. */
+.vellum-shell {
+  --ease-paper: cubic-bezier(0.2, 0.75, 0.25, 1);
+}
+.block-drag-preview {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 120;
+  pointer-events: none;
+  max-width: min(320px, 75vw);
+  padding: 8px 14px;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-strong);
+  border-left: 3px solid var(--accent);
+  border-radius: var(--radius-sm);
+  font-size: 14px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+}
+.block-host .drop-line {
+  height: 2px;
+  border-radius: 2px;
+  box-shadow: 0 0 0 2px var(--accent-soft);
+}
+.drop-line::before {
+  content: "";
+  display: block;
+  position: absolute;
+  left: -5px;
+  top: -3px;
+  width: 4px;
+  height: 4px;
+  background: var(--bg-app);
+  border: 2px solid var(--accent);
+  border-radius: 50%;
+}
+.block-grip > button {
+  display: grid;
+  place-items: center;
+  min-height: 26px;
+}
+.block-grip > button:active {
+  cursor: grabbing;
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+.vellum-shell :is(.writing-menu, .block-grip [role="menu"]) {
+  transition:
+    opacity 120ms ease-out,
+    transform 145ms var(--ease-paper);
+}
+.vellum-tab {
+  transition:
+    background-color 100ms,
+    border-color 100ms,
+    color 100ms,
+    box-shadow 100ms;
+}
+.writing-menu {
+  transform-origin: top right;
+}
+.writing-menu.tool-dropdown,
+.block-grip [role="menu"] {
+  transform-origin: top left;
+}
+@starting-style {
+  .vellum-shell :is(.writing-menu, .block-grip [role="menu"]) {
+    opacity: 0;
+    transform: translateY(-3px) scale(0.985);
+  }
+}
+@media (hover: hover) and (pointer: fine) {
+  .vellum-shell
+    :is(
+      .sidebar-create,
+      .start-primary,
+      .writing-tools button,
+      .vellum-icon-btn,
+      .vellum-pill-btn,
+      .sidebar-search
+    ) {
+    transition:
+      background-color 100ms,
+      border-color 100ms,
+      color 100ms,
+      transform 140ms var(--ease-paper);
+  }
+  .vellum-shell
+    :is(
+      .sidebar-create,
+      .start-primary,
+      .writing-actions > button,
+      .tool-group > button,
+      .vellum-icon-btn,
+      .vellum-pill-btn,
+      .sidebar-search
+    ):active:not(:disabled) {
+    transform: scale(0.97);
+    transition-duration: 65ms;
+  }
+}
+[data-exiting],
+[data-exiting] *,
+.vellum-disclosure[inert],
+[data-tippy-root][inert] {
+  pointer-events: none !important;
+}
+.db-view-tab,
+.vellum-inspector-tabs .vellum-icon-btn {
+  position: relative;
+  isolation: isolate;
+}
+.vellum-inspector-tabs .vellum-icon-btn.active {
+  background: transparent;
+}
+.sliding-highlight {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  z-index: -1;
+  pointer-events: none;
+  background: var(--accent-soft);
+}
+.vellum-disclosure {
+  display: flow-root;
+  overflow: clip;
+}
+.sliding-number {
+  display: inline-grid;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.35;
+  overflow: hidden;
+  vertical-align: bottom;
+}
+.number-value,
+.number-face {
+  grid-area: 1 / 1;
+}
+.number-value:has(+ .number-face) {
+  opacity: 0;
+}
+.number-face::after {
+  content: attr(data-value);
+}
+[data-group] {
+  transition:
+    outline-color 120ms,
+    box-shadow 120ms;
+  outline: 2px solid transparent;
+  outline-offset: -2px;
+}
+[data-group][data-drag-over="true"] {
+  outline-color: var(--accent);
+  box-shadow: inset 0 0 0 6px var(--accent-soft);
+}
+[data-group] [draggable] {
+  transition: opacity 120ms;
+}
+[data-dragging="true"] {
+  opacity: 0.48;
+}
+.peek-center {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  width: min(860px, calc(100vw - 40px));
+  height: 86vh;
+  z-index: 90;
+}
+.peek-scrim.vellum-modal-backdrop {
+  z-index: 89;
+}
+.peek-bar {
+  height: 42px;
+  display: flex;
+  align-items: center;
+  padding: 0 12px;
+  gap: 6px;
+  background: var(--bg-sidebar);
+  border-bottom: 1px solid var(--border-subtle);
+}
+.peek-bar > span {
+  font-size: 12px;
+  color: var(--text-secondary);
+  margin-right: auto;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.peek-bar button {
+  flex: none;
+}
+.dynamic-toolbar {
+  transition:
+    width 170ms var(--ease-paper, ease-out),
+    height 170ms var(--ease-paper, ease-out);
+  border-radius: 10px;
+  box-shadow: var(--shadow-md);
+  overflow: clip;
+}
+.dynamic-toolbar > div {
+  width: max-content;
+  max-width: calc(100vw - 20px);
+}
+.dynamic-toolbar .context-tools {
+  box-shadow: none;
+}
+.tippy-box[data-animation="paper"] {
+  transition-property: opacity, transform;
+  transition-timing-function: ease-out;
+}
+.tippy-box[data-animation="paper"][data-state="hidden"] {
+  opacity: 0;
+  transform: translateY(3px) scale(0.985);
+  pointer-events: none;
+}
+:is(.workspace-create, .page-link-dialog, .db-editor, .attachment-preview),
+.vellum-hover-preview,
+.location-card,
+.completion-list {
+  transition:
+    opacity 150ms ease-out,
+    transform 170ms ease-out;
+}
+:is(.workspace-create, .page-link-dialog, .db-editor, .attachment-preview)::backdrop {
+  transition: opacity 150ms ease-out;
+}
+@starting-style {
+  :is(.workspace-create, .page-link-dialog, .db-editor, .attachment-preview)[open],
+  .vellum-hover-preview,
+  .location-card,
+  .completion-list {
+    opacity: 0;
+    transform: translateY(3px) scale(0.985);
+  }
+  :is(.workspace-create, .page-link-dialog, .db-editor, .attachment-preview)[open]::backdrop {
+    opacity: 0;
+  }
+}
+.tree-expand svg {
+  transition: transform 150ms var(--ease-paper);
+}
+.tree-expand[aria-expanded="true"] svg {
+  transform: rotate(90deg);
+}
+.tool-group > button svg:last-child,
+.location-trigger svg:last-child,
+.vault-trigger svg:last-child {
+  transition: transform 150ms var(--ease-paper);
+}
+.tool-group > button[aria-expanded="true"] svg:last-child,
+.location-trigger[aria-expanded="true"] svg:last-child,
+.vault-trigger[aria-expanded="true"] svg:last-child {
+  transform: rotate(180deg);
+}
+.vellum-task-toggle {
+  border: none;
+  background: transparent;
+  padding: 3px;
+  margin: -3px;
+  border-radius: 6px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  cursor: pointer;
+  transition: transform 120ms var(--ease-paper);
+}
+.vellum-task-toggle:active:not(:disabled) {
+  transform: scale(0.9);
+}
+.vellum-task-check {
+  width: 18px;
+  height: 18px;
+  display: block;
+}
+.vellum-task-check .check-box {
+  fill: transparent;
+  stroke: var(--border-strong);
+  stroke-width: 1.6;
+  transition:
+    fill 160ms ease,
+    stroke 160ms ease;
+}
+.vellum-task-toggle:hover .check-box {
+  stroke: var(--accent);
+}
+.vellum-task-check .check-mark {
+  fill: none;
+  stroke: #fff;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 16;
+  stroke-dashoffset: 16;
+  transition: stroke-dashoffset 210ms var(--ease-paper);
+}
+.vellum-task-toggle[aria-checked="true"] .check-box {
+  fill: var(--success);
+  stroke: var(--success);
+}
+.vellum-task-toggle[aria-checked="true"] .check-mark {
+  stroke-dashoffset: 0;
+}
+.vellum-task-title {
+  font-size: 13.5px;
+  color: var(--text-primary);
+  transition:
+    color 160ms ease,
+    opacity 160ms ease;
+}
+.vellum-task-title[data-done="true"] {
+  text-decoration: line-through;
+  color: var(--text-muted);
+  opacity: 0.78;
+}
+.icon-feedback-inline {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--success);
+}
+.location-actions button[data-copied="true"] {
+  border-color: color-mix(in srgb, var(--success) 45%, var(--border-subtle));
+}
+.quick-bookmark svg,
+.more-bookmark svg {
+  transition:
+    color 140ms ease,
+    transform 160ms var(--ease-paper);
+}
+.quick-bookmark[aria-pressed="true"],
+.more-bookmark[aria-pressed="true"] {
+  color: var(--warning);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .vellum-task-toggle[aria-checked="true"] .vellum-task-check {
+    animation: vellum-icon-pop 220ms var(--ease-paper);
+  }
+  .quick-bookmark[aria-pressed="true"] svg {
+    animation: vellum-icon-pop 240ms var(--ease-paper);
+  }
+  .icon-pop,
+  .writing-status[data-state="saved"] [role="status"] svg {
+    animation: vellum-icon-pop 200ms var(--ease-paper);
+  }
+}
+@keyframes vellum-icon-pop {
+  0% {
+    transform: scale(0.82);
+  }
+  60% {
+    transform: scale(1.12);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+@media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
+  .text-shimmer {
+    background: linear-gradient(
+        105deg,
+        var(--text-muted) 36%,
+        var(--text-primary) 50%,
+        var(--text-muted) 64%
+      )
+      100% 0 / 250% 100%;
+    background-clip: text;
+    color: transparent;
+    animation: ink-wait 1.6s linear infinite;
+  }
+}
+@keyframes ink-wait {
+  to {
+    background-position: 0 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tippy-box[data-animation="paper"],
+  .location-card,
+  .location-card *,
+  .dynamic-toolbar,
+  dialog::backdrop {
+    transition-duration: 0s !important;
+  }
+  .tippy-box[data-animation="paper"][data-state="hidden"] {
+    transform: none;
+  }
+  .number-face {
+    display: none;
+  }
+  .number-value:has(+ .number-face) {
+    opacity: 1;
+  }
+  .vellum-shell *,
+  .vellum-shell *::before,
+  .vellum-shell *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0s !important;
+    scroll-behavior: auto !important;
+  }
+}

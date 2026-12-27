@@ -1,0 +1,25 @@
+[package]
+name = "vellum-mcp"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "vellum-mcp"
+path = "src/main.rs"
+
+[target.'cfg(windows)'.build-dependencies]
+tauri-winres = "0.3"
+
+[dependencies]
+vellum-core = { path = "../vellum-core" }
+vellum-index = { path = "../vellum-index" }
+vellum-db = { path = "../vellum-db" }
+vellum-converter = { path = "../vellum-converter" }
+vellum-sync = { path = "../vellum-sync" }
+serde.workspace = true
+serde_json.workspace = true
+tracing.workspace = true
+
+[dev-dependencies]
+tempfile = "3"
