@@ -1,6 +1,12 @@
 # Changelog
 
-本文件记录 Vellum 在首次开源（目标 `v0.2.0`）前的各阶段工程迭代与实测记录。
+本文件记录 Vellum 的公开发布及前置工程迭代记录。
+
+## v0.2.0 — 首次公开发布 (Windows x64)
+
+- **首次开源发布**：以 MIT 许可证公开发布 Vellum Windows x64 便携版（桌面端 `Vellum.exe`、独立本地 Web 服务 `vellum-server.exe`、MCP 服务 `vellum-mcp.exe`）与完整源码，随包提供 `SHA256SUMS`、逐文件清单与完整 `THIRD_PARTY_LICENSES.txt`。
+- **核心通用工作空间**：同一份本地 Markdown 文件夹同时支持 Notion 式富块编辑、嵌套页面、模板、多维数据库（表格/看板/画廊/日历/列表、双向关联、Rollup 与 Rust 公式）与 Obsidian 式双链、段落引用、关系图谱、白板、外部编辑实时同步及并发冲突双栏保护。
+- **开箱即用与本地安全**：离线、无账号、无 AI 密钥、无 Python 时核心编辑与原生格式互转可用；启用桌面与 Web Content-Security-Policy、本地回环防 DNS 重绑定/跨端口隔离、路径沙箱与 AI 密钥脱敏保护；学习中心、AI 助手与 MCP 均保持按需可选。
 
 ## v0.1.20 — 大库启动、切库资源与发布检查
 

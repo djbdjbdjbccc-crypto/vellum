@@ -12,7 +12,7 @@ Vellum 让你在**同一份本地 Markdown 文件夹**上同时拥有 **Notion �
    ```powershell
    Get-FileHash .\Vellum-*-windows-x64.zip -Algorithm SHA256
    ```
-   > **签名说明**：当前预览/候选构建为**未进行商业代码签名的原生 Windows x64 程序**。首次运行若遇到 Windows SmartScreen 提示，请在核对官方 SHA-256 一致后选择「更多信息 → 仍要运行」。已有重要笔记库在首次打开前请先备份副本。
+   > **签名说明**：当前 Windows x64 便携版构建为**未进行商业代码签名的原生程序**。首次运行若遇到 Windows SmartScreen 提示，请在核对官方 SHA-256 一致后选择「更多信息 → 仍要运行」。已有重要笔记库在首次打开前请先备份副本。
 2. **完整解压**：将压缩包解压到任意可写目录（支持中文与空格路径），保留同目录下的 `Vellum.exe`、`WebView2Loader.dll`、`vellum-server.exe`、`vellum-mcp.exe`、`dist/`、`tools/` 与 `scripts/`。
 3. **双击启动**：打开 `Vellum.exe` 即可进入桌面工作空间。点击左上角库名可查看当前笔记目录在磁盘上的真实位置，或切换到任意本地文件夹。
 

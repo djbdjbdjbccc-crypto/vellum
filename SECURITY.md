@@ -1,6 +1,6 @@
 # 安全策略 (Security Policy)
 
-主报告渠道为 GitHub Private Vulnerability Reporting。首次公开前，维护者须在仓库启用该功能并核验报告入口。
+主报告渠道为 GitHub Private Vulnerability Reporting（**Security → Advisories → Report a vulnerability**）。
 
 
 ---
@@ -9,7 +9,7 @@
 
 | 版本系列 | 安全更新支持状态 | 说明 |
 | --- | --- | --- |
-| `0.2.x`（待正式开源发布） | 支持 | 首个公开版本发布后，仅最新 `0.2.x` 补丁版接收安全修复 |
+| `0.2.x` | 支持 | 首个公开发布系列，最新 `0.2.x` 补丁版接收安全修复 |
 | `< 0.2.0`（`0.1.x` 内部迭代预览） | 预发布阶段 | 所有已知安全与隔离问题在公开前于 `0.1.x` 收口 |
 
 ---
