@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { Editor } from "@tiptap/core";
 import {
+  Search,
   ChevronDown,
   Plus,
   Bold,
@@ -35,6 +36,7 @@ import { readingSizes, useWorkspaceStore } from "../../stores/useWorkspaceStore"
 import type { NoteDocument } from "../../types/vellum";
 
 interface Props {
+  find: () => void;
   editor: Editor | null;
   mode: "rich" | "source";
   setMode: (mode: "rich" | "source") => void;
@@ -58,6 +60,7 @@ interface Props {
 }
 
 export function WritingToolbar({
+  find,
   link,
   editor,
   mode,
@@ -266,6 +269,9 @@ export function WritingToolbar({
                   if ((e.target as HTMLElement).closest("button")) setOpen(false);
                 }}
               >
+                <button onClick={find} title="页内查找 (Ctrl+F) · 替换 (Ctrl+H)">
+                  <Search /> 查找与替换
+                </button>
                 <label>
                   字体
                   <select

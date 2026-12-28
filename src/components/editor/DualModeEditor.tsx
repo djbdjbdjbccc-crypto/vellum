@@ -1,3 +1,4 @@
+import { readingPosition } from "../../lib/readingPositions";
 import { shortcut } from "../../lib/shortcuts";
 import { remember } from "../../lib/locations";
 import { Location } from "../workspace/Location";
@@ -17,6 +18,8 @@ import {
 } from "../../lib/pageLinks";
 import { createChild, startCreate } from "../../lib/pageActions";
 import { confirmDialog, pickDialog } from "../workspace/ActionDialog";
+import { PageFind, type FindRequest } from "./PageFind";
+import { richFind, sourceFind } from "./pageFindAdapters";
 import { WritingToolbar } from "./WritingToolbar";
 import { CompletionList } from "./CompletionList";
 import { usePage } from "../../lib/drafts";
@@ -87,8 +90,7 @@ interface DualModeEditorProps {
   onFocusNote?: (doc: NoteDocument) => void;
 }
 
-const scrollMemory = new Map<string, number>();
-const sourceTabs = new Set<string>();
+
 function countText(value: string) {
   return (
     value.match(
@@ -139,16 +141,11 @@ export const DualModeEditor: React.FC<DualModeEditorProps> = ({
   const [selected, setSelected] = useState(0);
   const rawDraft = draft?.source ?? doc?.raw ?? "";
   const tabKey = JSON.stringify([root, paneId, compact, notePath]);
+  const position = React.useMemo(() => readingPosition(root, paneId ?? "peek", notePath), [tabKey]);
   const [chosenMode, chooseMode] = useState<"rich" | "source">(() =>
-    sourceTabs.has(tabKey) ? "source" : "rich",
+    position.page.sourceMode ? "source" : "rich",
   );
-  useEffect(() => {
-    if (chosenMode === "rich") sourceTabs.delete(tabKey);
-    else {
-      sourceTabs.add(tabKey);
-      if (sourceTabs.size > 200) sourceTabs.delete(sourceTabs.values().next().value!);
-    }
-  }, [tabKey, chosenMode]);
+  useEffect(() => position.choose(chosenMode === "source"), [position, chosenMode]);
   const invalidHeader = React.useMemo(
     () => !!doc && /^---\r?\n/.test(doc.raw) && doc.raw.replace(/\r\n/g, "\n") === doc.body,
     [doc],
@@ -400,6 +397,7 @@ export const DualModeEditor: React.FC<DualModeEditorProps> = ({
   // TipTap Rich Block Editor
   const extensions = React.useMemo(
     () => [
+      richFind,
       StarterKit.configure({
         heading: { levels: [1, 2, 3, 4, 5, 6] },
       }),
@@ -432,6 +430,7 @@ export const DualModeEditor: React.FC<DualModeEditorProps> = ({
     onBlur: closePicker,
     onSelectionUpdate: ({ transaction }) => {
       const { from, to } = transaction.selection;
+      if (!isHydratingRef.current) position.record("rich", { from, to });
       setSelected(from === to ? 0 : countText(transaction.doc.textBetween(from, to, " ")));
       if (!transaction.docChanged) closePicker();
     },
@@ -442,6 +441,10 @@ export const DualModeEditor: React.FC<DualModeEditorProps> = ({
       lastBody.current = md;
       session.edit({ body: md, source: undefined });
 
+      if (wrapper.current?.querySelector(".page-find")?.contains(document.activeElement)) {
+        closePicker();
+        return;
+      }
       // Detect `/` slash trigger or `[[` wikilink trigger near cursor
       const { from } = ed.state.selection;
       const before = ed.state.doc.textBetween(Math.max(0, from - 32), from, "\n");
@@ -472,6 +475,34 @@ export const DualModeEditor: React.FC<DualModeEditorProps> = ({
   });
 
   // Sync loaded markdown -> TipTap whenever note changes or switching back from Source Mode
+  const [find, requestFind] = useState<FindRequest>();
+  const showFind = (replace: boolean) => {
+    const view = mode === "source" ? cmViewRef.current : editor;
+    if (!view) return;
+    closePicker();
+    requestFind({ view, replace });
+  };
+  const hideFind = () => {
+    requestFind(undefined);
+    if (mode === "source") cmViewRef.current?.focus();
+    else editor?.view.focus();
+  };
+  useEffect(() => requestFind(undefined), [positionKey]);
+  useEffect(() => {
+    const open = (event: KeyboardEvent) => {
+      const action = shortcut(event);
+      if (action !== "find" && action !== "replace") return;
+      if (document.querySelector(".vellum-modal-backdrop:not([data-exiting])") && !compact) return;
+      if (!wrapper.current?.contains(event.target as Node) &&
+          !(event.target === document.body && !compact && paneId === activePane)) return;
+      event.preventDefault();
+      event.stopPropagation();
+      showFind(action === "replace");
+    };
+    window.addEventListener("keydown", open, true);
+    return () => window.removeEventListener("keydown", open, true);
+  }, [mode, compact, paneId, activePane, positionKey, editor]);
+
   useEffect(() => {
     if (!editor || !doc || mode !== "rich" || lastBody.current === bodyDraft) return;
     isHydratingRef.current = true;
@@ -539,6 +570,7 @@ export const DualModeEditor: React.FC<DualModeEditorProps> = ({
     const state = EditorState.create({
       doc: rawDraft,
       extensions: [
+        sourceFind,
         lineNumbers(),
         highlightActiveLine(),
         history(),
@@ -550,9 +582,11 @@ export const DualModeEditor: React.FC<DualModeEditorProps> = ({
         EditorView.updateListener.of((update) => {
           if (update.selectionSet || update.docChanged) {
             const r = update.state.selection.main;
+            if (!isHydratingRef.current) position.record("source", { from: r.from, to: r.to });
             setSelected(r.empty ? 0 : countText(update.state.sliceDoc(r.from, r.to)));
           }
           if (update.docChanged) {
+            update.view.dom.dispatchEvent(new Event("vellum:source-change"));
             const nextRaw = update.state.doc.toString();
             if (!isHydratingRef.current) session.raw(nextRaw);
           }
@@ -582,7 +616,20 @@ export const DualModeEditor: React.FC<DualModeEditorProps> = ({
     const jumping = [state.jump, state.linkJump].some(
       (j) => j?.path === notePath && j.pane === paneId && j.root === root,
     );
-    const y = scrollMemory.get(positionKey);
+    const point = position.page[mode];
+    if (!jumping && point?.from !== undefined && point.to !== undefined) {
+      const { from, to } = point;
+      if (mode === "source" && cmViewRef.current) {
+        const view = cmViewRef.current;
+        const size = view.state.doc.length;
+        view.dispatch({ selection: { anchor: Math.min(from, size), head: Math.min(to, size) } });
+      } else if (mode === "rich" && editor) {
+        editor.commands.setTextSelection({ from, to });
+        setSelected(from === to ? 0 : countText(editor.state.doc.textBetween(
+          editor.state.selection.from, editor.state.selection.to, " ")));
+      }
+    }
+    const y = point?.top;
     if (y && !jumping) {
       if (mode === "source" && cmViewRef.current) {
         const cm = cmViewRef.current;
@@ -594,11 +641,7 @@ export const DualModeEditor: React.FC<DualModeEditorProps> = ({
         });
       } else el.scrollTop = y;
     }
-    const store = () => {
-      scrollMemory.delete(positionKey);
-      scrollMemory.set(positionKey, el.scrollTop);
-      if (scrollMemory.size > 200) scrollMemory.delete(scrollMemory.keys().next().value!);
-    };
+    const store = () => position.record(mode, { top: el.scrollTop });
     el.addEventListener("scroll", store, { passive: true });
     return () => el.removeEventListener("scroll", store);
   }, [positionKey, doc?.path, editor, mode]);
@@ -1276,6 +1319,14 @@ export const DualModeEditor: React.FC<DualModeEditorProps> = ({
       data-wide={doc.appearance.full_width}
       data-airy={airy}
       onKeyDownCapture={(e) => {
+        if (find && e.key === "Escape" && !e.nativeEvent.isComposing && e.keyCode !== 229 &&
+            !picking && !picker && !attachment && !document.querySelector("dialog[open]") &&
+            !wrapper.current?.querySelector(".writing-menu, [role=menu]")) {
+          e.preventDefault();
+          e.stopPropagation();
+          hideFind();
+          return;
+        }
         if (
           shortcut(e.nativeEvent) === "link" &&
           mode === "rich" &&
@@ -1364,6 +1415,7 @@ export const DualModeEditor: React.FC<DualModeEditorProps> = ({
         />
       )}
       <WritingToolbar
+        find={() => showFind(false)}
         link={() => startLink()}
         attach={() => fileInput.current?.click()}
         uploading={uploading}
@@ -1385,6 +1437,9 @@ export const DualModeEditor: React.FC<DualModeEditorProps> = ({
         ai={corePlugins.ai_copilot ? () => setAiBarOpen((v) => !v) : undefined}
         convert={corePlugins.converter ? () => openConverter("export") : undefined}
       />
+      {find && find.view === (mode === "source" ? cmViewRef.current : editor) && (
+        <PageFind request={find} close={hideFind} blocked={comparing || saveState === "conflict"} />
+      )}
       {picking && editor && (
         <CompletionList
           editor={editor}

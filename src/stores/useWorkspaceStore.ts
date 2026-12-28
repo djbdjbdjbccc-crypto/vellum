@@ -1,4 +1,5 @@
-import {refreshPages} from "../lib/drafts";
+import {fileTab, loadLayout, reorder, restorable, saveLayout, travel, visit, type Closed, type Layout} from "../lib/workspaceSession";
+import {flushPages, refreshPages} from "../lib/drafts";
 import { create } from "zustand";
 import { vellumApi } from "../lib/api";
 import type { Locale } from "../lib/i18n";
@@ -100,7 +101,12 @@ interface WorkspaceState {
     inNewPane?: boolean,
     knowledge?: WorkspaceTab["knowledge"]
   ) => void;
-  closeTab: (paneId: string, tabId: string) => void;
+  closed: Closed[];
+  navigate: (direction: "back" | "forward", paneId?: string) => void;
+  reopen: () => void;
+  pinTab: (paneId: string, tabId: string) => void;
+  moveTab: (paneId: string, from: string, to: string) => void;
+  closeTab: (paneId: string, tabId: string, scope?: "one" | "others" | "right" | "pane") => Promise<void>;
   setActiveTab: (paneId: string, tabId: string) => void;
   setActivePane: (paneId: string) => void;
   splitCurrentPane: () => void;
@@ -233,6 +239,7 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
   revision: 0,
 
   sidebarOpen: typeof window === "undefined" || !window.matchMedia("(max-width: 850px)").matches,
+  closed: [],
   panes: [{ id: "pane-1", tabs: [], activeTabId: null }],
   activePaneId: "pane-1",
   sidePeekPath: null,
@@ -286,6 +293,7 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
       const bookmarks = loadVaultBookmarks(vaultInfo.root_path);
       const activeCustomThemeId = loadVaultCustomTheme(vaultInfo.root_path);
       set({
+        ...initialLayout(vaultInfo.root_path, tree),
         vaultInfo,
         tree,
         tags,
@@ -310,14 +318,6 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
         });
       }
 
-      // Open welcome note or first note automatically
-      const panes = get().panes;
-      if (panes[0].tabs.length === 0) {
-        const firstNote = findFirstOpenable(tree);
-        if (firstNote) {
-          get().openItem(firstNote.kind, firstNote.path, firstNote.name, firstNote.icon);
-        }
-      }
     } catch (err) {
       set({
         loading: false,
@@ -338,8 +338,8 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
       if (get().vaultInfo?.root_path !== vaultInfo.root_path) {
         clearDynamicVaultCss();
         set({
-          panes: [{ id: "pane-1", tabs: [], activeTabId: null }],
-          activePaneId: "pane-1",
+          ...initialLayout(vaultInfo.root_path, tree),
+          linkJump: undefined,
           activeNoteDoc: null,
           sidePeekPath: null,
           creation: undefined,
@@ -362,8 +362,6 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
         });
         // The tree, tags and vault info above already belong to the new vault.
         // Keep the global AI configuration and existing change subscription.
-        const first = findFirstOpenable(tree);
-        if (first) get().openItem(first.kind, first.path, first.name, first.icon);
         await get().refreshPluginsAndCss();
         return;
       }
@@ -391,7 +389,7 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
       const pane = panes.find((p) => p.id === targetPaneId) || panes[0];
       const existing = pane.tabs.find((t) => t.kind === kind && t.path === path);
       if (existing) {
-        pane.activeTabId = existing.id;
+        Object.assign(pane, visit(pane, existing.id));
         if (knowledge) pane.tabs=pane.tabs.map(t=>t===existing?{...t,knowledge,title}:t);
       } else {
         const newTab: WorkspaceTab = {
@@ -403,7 +401,7 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
           icon,
         };
         pane.tabs.push(newTab);
-        pane.activeTabId = newTab.id;
+        Object.assign(pane, visit(pane, newTab.id));
       }
       return {
         panes,
@@ -415,39 +413,82 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
     });
   },
 
-  closeTab: (paneId, tabId) => {
-    set((state) => {
-      let panes = state.panes.map((p) => {
-        if (p.id !== paneId) return p;
-        const idx = p.tabs.findIndex((t) => t.id === tabId);
-        const tabs = p.tabs.filter((t) => t.id !== tabId);
-        let activeTabId = p.activeTabId;
-        if (activeTabId === tabId) {
-          const next = tabs[Math.min(idx, tabs.length - 1)];
-          activeTabId = next ? next.id : null;
-        }
-        return { ...p, tabs, activeTabId };
-      });
-      if (panes.length > 1) {
-        panes = panes.filter((p) => p.tabs.length > 0);
-        if (panes.length === 0) {
-          panes = [{ id: "pane-1", tabs: [], activeTabId: null }];
-        }
-      }
-      const activePaneId = panes.some((p) => p.id === state.activePaneId)
-        ? state.activePaneId
-        : panes[0].id;
-      return {
-        panes,
-        activePaneId,
-        activeNoteDoc: syncActiveNoteDoc(panes, activePaneId, state.activeNoteDoc),
-      };
+  navigate: (direction, id) => set(s => {
+    const activePaneId = id ?? s.activePaneId;
+    const panes = s.panes.map(p => p.id === activePaneId ? travel(p, direction, s.tree) : p);
+    return { panes, activePaneId, activeNoteDoc: syncActiveNoteDoc(panes, activePaneId, s.activeNoteDoc) };
+  }),
+
+  reopen: () => set(s => {
+    const closed = s.closed.slice();
+    while (closed.length) {
+      const entry = closed.pop()!;
+      const tab = fileTab(s.tree, entry.path);
+      if (!tab) continue;
+      const pane = s.panes.find(p => p.id === entry.pane) ?? s.panes.find(p => p.id === s.activePaneId)!;
+      const existing = pane.tabs.find(t => t.path === entry.path);
+      if (existing) continue;
+      const tabs = pane.tabs.slice();
+      tabs.splice(entry.index, 0, tab);
+      const panes = s.panes.map(p => p === pane ? { ...visit(p, tab.id), tabs } : p);
+      return { closed, panes, activePaneId: pane.id, activeNoteDoc: syncActiveNoteDoc(panes, pane.id, s.activeNoteDoc) };
+    }
+    return { closed };
+  }),
+
+  pinTab: (id, tab) => set(s => ({
+    panes: s.panes.map(p => p.id !== id ? p : { ...p,
+      tabs: p.tabs.map(t => t.id === tab ? { ...t, pinned: !t.pinned } : t) }),
+  })),
+
+  moveTab: (id, from, to) => set(s => ({
+    panes: s.panes.map(p => p.id === id ? reorder(p, from, to) : p),
+  })),
+
+  closeTab: async (paneId, tabId, scope = "one") => {
+    const before = get();
+    const pane = before.panes.find(p => p.id === paneId);
+    if (!pane || (scope === "pane" && before.panes.length === 1)) return;
+    const index = pane.tabs.findIndex(t => t.id === tabId);
+    if (index < 0 && scope !== "pane") return;
+    const removed = pane.tabs.filter((t, i) => scope === "pane" || (!t.pinned &&
+      (scope === "one" ? i === index : scope === "right" ? i > index : i !== index)));
+    if (!removed.length && scope !== "pane") {
+      if (scope === "one") before.notify("请先取消固定标签页");
+      return;
+    }
+    const root = before.vaultInfo?.root_path || "";
+    try {
+      await flushPages(root, false, new Set(removed.filter(t => t.kind === "note").map(t => t.path)));
+    } catch (err) {
+      if (get().vaultInfo?.root_path === root) get().notify(String(err), "error");
+      return;
+    }
+    set(s => {
+      // Saving a title replaces pane/tab objects. Compare identity and path, not object references.
+      const latest = s.panes.find(p => p.id === paneId);
+      if (s.vaultInfo?.root_path !== root || !latest ||
+          (scope === "pane" && (s.panes.length <= 1 || latest.tabs.length !== pane.tabs.length))) return s;
+      const ids = new Set(removed.map(t => t.id));
+      if (removed.some(t => !latest.tabs.some(u => u.id === t.id && u.path === t.path && u.pinned === t.pinned))) return s;
+      const tabs = latest.tabs.filter(t => !ids.has(t.id));
+      const old = latest.tabs.findIndex(t => t.id === latest.activeTabId);
+      const activeTabId = tabs.find(t => t.id === latest.activeTabId)?.id ??
+        tabs[Math.max(0, Math.min(old, tabs.length - 1))]?.id ?? null;
+      const panes = tabs.length || s.panes.length === 1
+        ? s.panes.map(p => p === latest ? { ...p, tabs, activeTabId } : p)
+        : s.panes.filter(p => p !== latest);
+      const activePaneId = panes.some(p => p.id === s.activePaneId) ? s.activePaneId : panes[0].id;
+      const closed = [...s.closed, ...removed.filter(restorable).map(t => ({
+        path: t.path, pane: paneId, index: pane.tabs.indexOf(t),
+      }))].slice(-20);
+      return { panes, closed, activePaneId, activeNoteDoc: syncActiveNoteDoc(panes, activePaneId, s.activeNoteDoc) };
     });
   },
 
   setActiveTab: (paneId, tabId) => {
     set((state) => {
-      const panes = state.panes.map((p) => (p.id === paneId ? { ...p, activeTabId: tabId } : p));
+      const panes = state.panes.map((p) => (p.id === paneId ? visit(p, tabId) : p));
       return {
         activePaneId: paneId,
         panes,
@@ -492,18 +533,7 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
     });
   },
 
-  closePane: (paneId) => {
-    set((state) => {
-      if (state.panes.length <= 1) return state;
-      const panes = state.panes.filter((p) => p.id !== paneId);
-      const activePaneId = panes[0].id;
-      return {
-        panes,
-        activePaneId,
-        activeNoteDoc: syncActiveNoteDoc(panes, activePaneId, state.activeNoteDoc),
-      };
-    });
-  },
+  closePane: (paneId) => { void get().closeTab(paneId, "", "pane"); },
 
   openSidePeek: (path, mode = "side") => set({ sidePeekPath: path, peekMode: mode }),
 
@@ -656,3 +686,17 @@ function findFirstOpenable(
   }
   return null;
 }
+
+function initialLayout(root: string, tree: VaultTreeNode[]): Layout {
+  const layout = loadLayout(root, tree);
+  if (layout) return layout;
+  const first = findFirstOpenable(tree);
+  const tab: WorkspaceTab | undefined = first ? { ...first, title: first.name, id: "welcome" } : undefined;
+  return { panes: [{ id: "pane-1", tabs: tab ? [tab] : [], activeTabId: tab?.id ?? null }],
+    activePaneId: "pane-1", closed: [] };
+}
+
+useWorkspaceStore.subscribe((s, prev) => {
+  if (s.ready && s.vaultInfo && (s.panes !== prev.panes || s.activePaneId !== prev.activePaneId || s.closed !== prev.closed))
+    saveLayout(s.vaultInfo.root_path, s);
+});

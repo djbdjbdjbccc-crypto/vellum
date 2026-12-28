@@ -237,6 +237,12 @@ module.exports = async ({ page, btn, rich, root, vault, eventually, url, desktop
     "Vault A bookmark preserved after roundtrip switch",
   );
 
+  const stored = await page.evaluate(() => Object.keys(localStorage)
+    .filter(k => k.startsWith("vellum.session.v1:")).map(k => localStorage.getItem(k)));
+  assert.equal(stored.length,2);
+  assert(stored.some(s => s.includes("库A专属笔记") && !s.includes("独立库B笔记")));
+  assert(stored.some(s => !s.includes("库A专属笔记") && s.includes("独立库B笔记")));
+
   // 3. AI stream manual stop + vault-switch stream abort using local loopback mock server (zero real keys/network)
   const http = require("node:http");
   let activeMockStreams = 0;
@@ -514,6 +520,9 @@ module.exports = async ({ page, btn, rich, root, vault, eventually, url, desktop
       "failed save did not write to disk yet",
     );
 
+    await page.keyboard.press("Alt+w");
+    await page.locator(".vellum-toast").filter({hasText:"请先处理未保存的页面"}).first().waitFor();
+    await btn("重试保存").waitFor();
     // Simulate closing/reloading app after failed save, then disk recovers
     await page.unroute(saveEndpoint, failSave);
     await page.reload();

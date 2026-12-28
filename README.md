@@ -6,6 +6,8 @@ Vellum 让你在**同一份本地 Markdown 文件夹**上同时拥有 **Notion �
 
 ---
 
+**v0.2.3 工作区恢复**　打开笔记、数据库或白板，下次进入同一个库可继续使用原来的分屏和标签。右键点击标签或点标签栏的「…」管理标签。详见[本机缓存与备份](docs/data-and-backup.md)及[移动版规划](docs/roadmap.md)。
+
 ## 1. 下载与三步开始（Windows x64）
 
 1. **下载并校验**：从 GitHub Releases 下载 `Vellum-<版本>-windows-x64.zip` 与同级 `.sha256`（或 `SHA256SUMS`），在 PowerShell 中核对哈希：
@@ -53,7 +55,7 @@ flowchart LR
 | **离线格式导入导出** | 核心常驻（Rust 原生） | 无需 Python 即可离线互转 `.md`、`.txt`、`.docx`、`.html`、`.csv`、`.json` 与文字型 `.pdf`。安装 Python 3.9+ 后自动解锁 `.xlsx`、`.pptx`、`.epub`、`.odt`、Notion `.zip` 导入及全库健康体检。 |
 | **学习中心与思维导图** | 可选模块（可一键关闭） | 支持课程资料整理、出处溯源、30 分钟速复习与交互式知识导图。在「设置 → 核心与第三方插件」关闭后零界面打扰，工作空间保持纯粹通用体验。 |
 | **AI 助手（官 Key / 中转站 / Ollama）** | 可选模块（默认未配密钥） | 支持 OpenAI 兼容协议（OneAPI / NewAPI / OpenRouter / DeepSeek）、Anthropic、Gemini 与本地 Ollama；密钥仅保存在系统应用配置目录，永不写入笔记库，未触发 AI 操作时零外部联网。 |
-| **MCP 编程软件接口** | 可选本机接口 | 提供 `vellum-mcp.exe`（Stdio）与 `vellum-server.exe`（`127.0.0.1:3847/mcp`），支持 Cursor、Claude Code、Codex、VS Code、Antigravity 等客户端在用户授权下检索或增量编辑本地笔记。 |
+| **MCP 编程软件接口** | 可选本机接口 | 提供 `vellum-mcp.exe`（Stdio）与 `vellum-server.exe`（`127.0.0.1:3847/mcp`），支持 DeepSeek Harness、Qoder、WorkBuddy、Cursor、Claude Code、Codex、VS Code 等客户端在用户授权下检索或增量编辑本地笔记。 |
 
 ---
 
@@ -108,3 +110,13 @@ flowchart LR
 - [贡献指南 (CONTRIBUTING.md)](CONTRIBUTING.md)
 - [安全策略 (SECURITY.md)](SECURITY.md) · [隐私说明 (docs/privacy.md)](docs/privacy.md)
 - [MIT 许可证 (LICENSE)](LICENSE) · [第三方组件许可声明 (THIRD_PARTY_NOTICES.md)](THIRD_PARTY_NOTICES.md)
+
+## 接入本机 Agent
+
+打开设置 → MCP 连接，选择客户端和传输方式。建议先用 Stdio，确认笔记库路径后复制配置。详见[客户端接入说明](docs/mcp-clients.md)。
+
+## 页内查找与替换
+
+在笔记里按 Ctrl+F 查找或 Ctrl+H 替换，也可以通过「更多页面操作 → 查找与替换」打开。Enter 跳到下一处，Shift+Enter 返回上一处。关闭查找栏后按 Ctrl+Z 可撤销一次批量替换。
+
+查找按字面匹配，不使用正则表达式。富块模式按段落内的连续文字查找，替换文字沿用匹配起点的格式。源码模式搜索整篇文件，包含 YAML 属性和标记。留空替换内容会删除匹配文字。

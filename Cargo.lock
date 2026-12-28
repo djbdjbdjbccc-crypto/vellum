@@ -4467,7 +4467,7 @@ checksum = "accd4ea62f7bb7a82fe23066fb0957d48ef677f6eeb8215f372f52e48bb32426"
 
 [[package]]
 name = "vellum-ai"
-version = "0.2.0"
+version = "0.2.3"
 dependencies = [
  "chrono",
  "directories",
@@ -4486,7 +4486,7 @@ dependencies = [
 
 [[package]]
 name = "vellum-app"
-version = "0.2.0"
+version = "0.2.3"
 dependencies = [
  "axum",
  "base64 0.22.1",
@@ -4516,7 +4516,7 @@ dependencies = [
 
 [[package]]
 name = "vellum-converter"
-version = "0.2.0"
+version = "0.2.3"
 dependencies = [
  "base64 0.22.1",
  "chrono",
@@ -4536,7 +4536,7 @@ dependencies = [
 
 [[package]]
 name = "vellum-core"
-version = "0.2.0"
+version = "0.2.3"
 dependencies = [
  "base64 0.22.1",
  "chrono",
@@ -4554,7 +4554,7 @@ dependencies = [
 
 [[package]]
 name = "vellum-db"
-version = "0.2.0"
+version = "0.2.3"
 dependencies = [
  "chrono",
  "serde",
@@ -4568,7 +4568,7 @@ dependencies = [
 
 [[package]]
 name = "vellum-index"
-version = "0.2.0"
+version = "0.2.3"
 dependencies = [
  "chrono",
  "notify",
@@ -4583,11 +4583,12 @@ dependencies = [
 
 [[package]]
 name = "vellum-mcp"
-version = "0.2.0"
+version = "0.2.3"
 dependencies = [
  "tauri-winres",
  "serde",
  "serde_json",
+ "serde_yaml",
  "tempfile",
  "tracing",
  "vellum-converter",
@@ -4599,7 +4600,7 @@ dependencies = [
 
 [[package]]
 name = "vellum-sync"
-version = "0.2.0"
+version = "0.2.3"
 dependencies = [
  "chrono",
  "hex",

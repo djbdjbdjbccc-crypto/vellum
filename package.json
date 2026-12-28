@@ -1,13 +1,13 @@
 {
   "name": "vellum-notebook",
   "private": true,
-  "version": "0.2.0",
+  "version": "0.2.3",
   "type": "module",
   "scripts": {
     "dev": "vite --port 1420",
     "build": "tsc && vite build",
     "preview": "vite preview --port 1420",
-    "test": "node --test tests/codec.test.mjs tests/study.test.mjs tests/knowledge.test.mjs",
+    "test": "node --test tests/session.test.mjs tests/page-find.test.mjs tests/codec.test.mjs tests/study.test.mjs tests/knowledge.test.mjs",
     "test:knowledge": "node tests/workspace.cjs --knowledge",
     "test:study": "node tests/workspace.cjs --study",
     "test:writing": "node tests/workspace.cjs --writing",

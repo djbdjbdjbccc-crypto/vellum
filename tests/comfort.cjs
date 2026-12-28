@@ -173,10 +173,13 @@ module.exports = async ({ page, btn, rich, root, vault, eventually, desktop }) =
     "PASS shortcuts, selection, IME guard, line spacing, source highlighting, 40vh, scroll memory",
   );
   await press("Control+,");
-  await btn("MCP 编程软件适配").click();
+  await btn("MCP 连接").click();
   await btn("实时自检 MCP").click();
   await page.getByText(/search_notes 成功/).waitFor();
   for (const client of [
+    "DeepSeek Harness",
+    "Qoder",
+    "WorkBuddy",
     "Cursor",
     "Claude Code CLI",
     "OpenAI Codex CLI",
@@ -184,12 +187,25 @@ module.exports = async ({ page, btn, rich, root, vault, eventually, desktop }) =
     "Antigravity",
     "Gemini CLI",
   ]) {
-    await btn(client).click();
+    const select = page.getByLabel("MCP 客户端", { exact: true });
+    await select.selectOption({ label: client });
     const pre = loc(".vellum-modal pre");
     const local = await pre.innerText();
     assert(local.includes("--vault") && local.includes("vellum-mcp"));
+    if (client === "DeepSeek Harness") {
+      assert.ok(local.includes("transport: stdio"));
+      assert.equal(await page.getByRole("button", { name: "复制参数 2" }).count(), 1);
+    }
+    if (["Qoder", "WorkBuddy"].includes(client)) {
+      assert.equal(JSON.parse(local).mcpServers.vellum.args[0], "--vault");
+    }
     await page.getByRole("button", { name: "Streamable HTTP", exact: true }).last().click();
     await eventually(async () => (await pre.innerText()).includes("127.0.0.1"), "http " + client);
+    const remote = await pre.innerText();
+    assert.ok(!remote.includes("--vault"));
+    if (client === "DeepSeek Harness") assert.ok(remote.includes("transport: streamable-http"));
+    if (client === "WorkBuddy") assert.equal(JSON.parse(remote).mcpServers.vellum.type, "streamableHttp");
+    if (client === "Qoder") assert.ok(JSON.parse(remote).mcpServers.vellum.url.endsWith("/mcp"));
   }
   await snap("mcp");
   await press("Escape");
@@ -202,5 +218,5 @@ module.exports = async ({ page, btn, rich, root, vault, eventually, desktop }) =
   await snap("recent");
   await loc(".recent-notes button").click();
   await rich.waitFor();
-  console.log("PASS MCP self-check, six client profiles, recent notes");
+  console.log("PASS MCP self-check, nine client profiles, recent notes");
 };

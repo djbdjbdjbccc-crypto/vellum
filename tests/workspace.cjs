@@ -79,7 +79,10 @@ const sample = [
   "最后一段",
   "",
 ].join("\n");
-if(!navigation)fs.writeFileSync(file, process.argv.includes("--blocks") ? [
+if(!navigation)fs.writeFileSync(file, process.argv.includes("--find") ?
+  "---\nid: fixture\ntitle: 测试页面\nstatus: 项目\n---\n\n# 项目周报\n\n**项目**进展，Vellum vellum。\n\n- [ ] 项目验收\n\n路径 a.b 与 axb\n\n" +
+  Array.from({length:60}, (_, i) => "说明第" + i + "行").join("\n\n") + "\n\n项目完成\n" :
+  process.argv.includes("--blocks") ? [
   "---","title: 项目会议纪要","---","",
   "## 交付计划","","确认发布窗口","","收集设计反馈","","更新项目文档","",
   "<!-- vellum:columns -->","","### 本周","","- [x] 完成原型","","<!-- vellum:next -->","","### 下周","","- [ ] 评审方案","","<!-- vellum:end -->","",
@@ -116,6 +119,10 @@ if (process.argv.includes("--knowledge") || process.argv.includes("--motion")) {
     "## 网络层","- IP 协议","- 路由选择","## 应用层","- 域名解析 #期末","- [[邮件协议]]",
   ].join("\r\n"));
   fs.writeFileSync(path.join(vault,"邮件协议.md"),"## 应用层\n- SMTP：发送邮件 #期末");
+}
+if(process.argv.includes("--session")){
+  for(const name of ["项目纪要", "交付清单", "评审记录"])
+    fs.writeFileSync(path.join(vault, name+".md"),"# "+name+"\n\n"+Array.from({length:120},(_,i)=>"进度说明"+i).join("\n\n"));
 }
 if(process.argv.includes("--comfort")){
   fs.writeFileSync(path.join(vault,"项目讨论.md"),"# 版本目标\n\n"+Array.from({length:95},(_,i)=>"## 第"+i+"节\n\n确认发布计划与交付范围，**负责人**负责跟进。").join("\n\n"));
@@ -209,6 +216,16 @@ async function run() {
       await page.locator(".vellum-tab.active .vellum-tab-close").click();
       await page.locator(".study").waitFor({state:"detached"});
       console.log("PASS closed study before workspace task",root);
+    }
+    if(process.argv.includes("--session")){
+      await require("./session.cjs")({page,btn,rich,root,vault,eventually,desktop});
+      assert.deepEqual(errors,[]);
+      return;
+    }
+    if(process.argv.includes("--find")){
+      await require("./page-find.cjs")({page,btn,rich,root,title,file,eventually,desktop});
+      assert.deepEqual(errors,[]);
+      return;
     }
     if(process.argv.includes("--import")){
       await require("./import.cjs")({page,root,vault,eventually,desktop});
@@ -328,6 +345,7 @@ async function run() {
     );
     await page.getByTitle("关闭此分屏").last().click();
     await eventually(() => read().includes("双栏同步"), "saved after closing split");
+    await eventually(async () => await page.locator(".vellum-pane").count() === 1, "close split while title is saving");
     await rich.locator("h1").first().click({ button: "right" });
     await btn("创建副本 Ctrl+D").click();
     await eventually(async () => (await rich.locator("h1").count()) === 2, "duplicate");

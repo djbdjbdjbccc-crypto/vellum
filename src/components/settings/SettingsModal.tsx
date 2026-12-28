@@ -103,7 +103,7 @@ export const SettingsModal: React.FC = () => {
   // MCP Integration Hub State
   const [mcpInfo, setMcpInfo] = useState<McpIntegrationInfo | null>(null);
   const [transport, setTransport] = useState<"stdio" | "http">("stdio");
-  const [selectedIdeId, setSelectedIdeId] = useState("cursor");
+  const [selectedIdeId, setSelectedIdeId] = useState("deepseek-harness");
   const [copiedIde, setCopiedIde] = useState<string | null>(null);
   const [mcpPingResult, setMcpPingResult] = useState<string | null>(null);
 
@@ -276,11 +276,18 @@ export const SettingsModal: React.FC = () => {
     }
   };
 
+  const copyTimer = React.useRef<number>();
+  React.useEffect(() => () => window.clearTimeout(copyTimer.current), []);
   const handleCopy = async (text: string, id: string) => {
-    await navigator.clipboard.writeText(text);
-    setCopiedIde(id);
-    notify("已复制配置到剪贴板", "success");
-    setTimeout(() => setCopiedIde(null), 1800);
+    try {
+      await navigator.clipboard.writeText(text);
+      if (!isCurrentVault()) return;
+      window.clearTimeout(copyTimer.current);
+      setCopiedIde(id);
+      copyTimer.current = window.setTimeout(() => setCopiedIde(null), 1800);
+    } catch {
+      if (isCurrentVault()) notify("无法访问剪贴板，请选中内容手动复制", "error");
+    }
   };
 
   const handleMcpSelfCheck = async () => {
@@ -343,6 +350,12 @@ export const SettingsModal: React.FC = () => {
 
   const selectedIde = mcpInfo?.clients.find((c) => c.id === selectedIdeId) || mcpInfo?.clients[0];
   const snippet = transport === "http" ? selectedIde?.http_snippet : selectedIde?.snippet;
+  const serverFields = !mcpInfo ? [] : [
+    ["服务名", "vellum"],
+    ...(transport === "stdio"
+      ? [["命令", mcpInfo.binary_path], ["参数 1", "--vault"], ["参数 2", mcpInfo.vault_path]]
+      : [["URL", mcpInfo.http_endpoint]]),
+  ];
   const cli = transport === "http" ? selectedIde?.http_command : selectedIde?.command;
 
   return (
@@ -384,7 +397,7 @@ export const SettingsModal: React.FC = () => {
           >
             {[
               { id: "ai", label: "AI 接口", icon: <KeyRound size={14} /> },
-              { id: "mcp", label: "MCP 编程软件适配", icon: <Terminal size={14} /> },
+              { id: "mcp", label: "MCP 连接", icon: <Terminal size={14} /> },
               { id: "plugins", label: "核心与第三方插件", icon: <Plug size={14} /> },
               { id: "appearance", label: "外观与 CSS 片段", icon: <Palette size={14} /> },
               { id: "general", label: "知识库与索引", icon: <FolderOpen size={14} /> },
@@ -703,8 +716,7 @@ export const SettingsModal: React.FC = () => {
                   <div>
                     <div style={{ fontWeight: 700, fontSize: 15 }}>连接 AI 客户端</div>
                     <div style={{ fontSize: 12, color: "var(--text-muted)" }}>
-                      Stdio 直接连接本地笔记库。HTTP
-                      连接已启动的本地服务。请只接入信任的客户端，工具授权由客户端决定。
+                      接入后，客户端可以读取和修改笔记。请只连接信任的客户端，并保留操作确认。
                     </div>
                   </div>
                   <button className="vellum-pill-btn primary" onClick={() => void handleMcpSelfCheck()}>
@@ -730,53 +742,22 @@ export const SettingsModal: React.FC = () => {
 
                 {mcpInfo && (
                   <>
-                    <div
-                      style={{
-                        display: "grid",
-                        gridTemplateColumns: "1fr 1fr",
-                        gap: 8,
-                        padding: 12,
-                        borderRadius: "var(--radius-md)",
-                        background: "var(--bg-sidebar)",
-                        border: "1px solid var(--border-subtle)",
-                        fontSize: 12,
-                      }}
-                    >
-                      <div>
-                        <span style={{ color: "var(--text-muted)" }}>Stdio 可执行程序：</span>
-                        <div
-                          style={{
-                            fontFamily: "var(--font-mono)",
-                            wordBreak: "break-all",
-                            marginTop: 2,
-                          }}
-                        >
-                          {mcpInfo.binary_path}
-                        </div>
-                      </div>
-                      <div>
-                        <span style={{ color: "var(--text-muted)" }}>Streamable HTTP 端点：</span>
-                        <div style={{ fontFamily: "var(--font-mono)", marginTop: 2 }}>
-                          {mcpInfo.http_endpoint}
-                        </div>
-                      </div>
-                    </div>
-
-                    {/* IDE Client Selector Pills */}
-                    <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
-                      {mcpInfo.clients.map((c) => (
-                        <button
-                          key={c.id}
-                          onClick={() => {
-                            setSelectedIdeId(c.id);
-                            setTransport(c.snippet ? "stdio" : "http");
-                            setCopiedIde(null);
-                          }}
-                          className={`vellum-pill-btn ${selectedIde?.id === c.id ? "primary" : ""}`}
-                        >
-                          {c.id === "streamable-http" ? "通用 HTTP" : c.name}
-                        </button>
-                      ))}
+                    <div style={{ display: "flex", flexWrap: "wrap", gap: 10, alignItems: "center" }}>
+                      <label htmlFor="mcp-client" style={{ fontSize: 12, fontWeight: 600 }}>MCP 客户端</label>
+                      <select id="mcp-client" className="vellum-input"
+                        style={{ flex: "1 1 190px", minWidth: 0 }}
+                        value={selectedIde?.id}
+                        onChange={e => {
+                          const client = mcpInfo.clients.find(c => c.id === e.target.value);
+                          if (!client) return;
+                          setSelectedIdeId(client.id);
+                          setTransport(client.snippet ? "stdio" : "http");
+                          setCopiedIde(null);
+                        }}>
+                        {mcpInfo.clients.map(c => (
+                          <option key={c.id} value={c.id}>{c.id === "streamable-http" ? "通用 HTTP" : c.name}</option>
+                        ))}
+                      </select>
                     </div>
 
                     {selectedIde && (
@@ -790,6 +771,9 @@ export const SettingsModal: React.FC = () => {
                         <div
                           style={{
                             padding: "8px 12px",
+                            flexWrap: "wrap",
+                            gap: 8,
+                            overflowWrap: "anywhere",
                             background: "var(--bg-sidebar)",
                             borderBottom: "1px solid var(--border-subtle)",
                             display: "flex",
@@ -810,10 +794,10 @@ export const SettingsModal: React.FC = () => {
                             ) : (
                               <Copy size={12} />
                             )}
-                            {copiedIde === selectedIde.id ? "已复制" : "一键复制配置"}
+                            {copiedIde === selectedIde.id ? "已复制" : "复制 " + selectedIde.format.toUpperCase()}
                           </button>
                         </div>
-                        <div style={{ padding: 12, display: "flex", gap: 8 }}>
+                        <div style={{ padding: 12, display: "flex", flexWrap: "wrap", gap: 8 }}>
                           {(["stdio", "http"] as const).map(
                             (mode) =>
                               (mode === "stdio" ? selectedIde.snippet : selectedIde.http_snippet) && (
@@ -831,10 +815,25 @@ export const SettingsModal: React.FC = () => {
                               ),
                           )}
                         </div>
-                        {transport === "http" && (
-                          <p style={{ paddingInline: 12 }}>
-                            HTTP 需要运行 vellum-server。请确认端口和知识库路径。
-                          </p>
+                        <div style={{ padding: "0 12px 10px", fontSize: 12, lineHeight: 1.65, overflowWrap: "anywhere" }}>
+                          {transport === "http"
+                            ? "请先运行 vellum-server，确认其端口和当前笔记库。启用令牌时，请在客户端另配 X-Vellum-Token。"
+                            : "使用本地程序，固定连接 " + mcpInfo.vault_path}
+                          <div style={{ color: "var(--text-secondary)" }}>{selectedIde.notes}</div>
+                        </div>
+                        {selectedIde.id === "deepseek-harness" && (
+                          <div style={{ display: "grid", gap: 6, padding: "0 12px 12px" }}>
+                            {serverFields.map(([label, value]) => (
+                              <div key={label} style={{ display: "grid", gridTemplateColumns: "50px minmax(0,1fr) auto", alignItems: "center", gap: 6, fontSize: 12 }}>
+                                <span>{label}</span>
+                                <code style={{ userSelect: "text", overflowWrap: "anywhere" }}>{value}</code>
+                                <button className="vellum-icon-btn" aria-label={"复制" + label} title={"复制" + label}
+                                  onClick={() => void handleCopy(value, label)}>
+                                  {copiedIde === label ? <Check size={13} /> : <Copy size={13} />}
+                                </button>
+                              </div>
+                            ))}
+                          </div>
                         )}
                         {cli && (
                           <div style={{ padding: 12, overflowWrap: "anywhere" }}>
@@ -854,14 +853,17 @@ export const SettingsModal: React.FC = () => {
                             background: "var(--bg-code)",
                             fontFamily: "var(--font-mono)",
                             fontSize: 12,
-                            overflowX: "auto",
+                            whiteSpace: "pre-wrap",
+                            overflowWrap: "anywhere",
+                            userSelect: "text",
                             lineHeight: 1.55,
                           }}
                         >
                           {snippet}
                         </pre>
-                        <div style={{ padding: "8px 12px", fontSize: 12, color: "var(--text-muted)" }}>
-                          {selectedIde.notes}
+                        <div style={{ padding: "10px 12px", fontSize: 12, color: "var(--text-secondary)" }}>
+                          保存后，在客户端试问「用 Vellum 搜索一篇笔记，只返回标题」。
+                          自检只验证 Vellum 本机服务。
                         </div>
                       </div>
                     )}

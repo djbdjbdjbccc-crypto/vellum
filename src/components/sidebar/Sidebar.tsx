@@ -1,3 +1,5 @@
+import { movePositions } from "../../lib/readingPositions";
+import { updateHistory } from "../../lib/workspaceSession";
 import { Location } from "../workspace/Location";
 import { confirmDialog, invalidEntryName, promptDialog } from "../workspace/ActionDialog";
 import { diskPath, copyPath, parentDir } from "../../lib/locations";
@@ -206,8 +208,10 @@ export const Sidebar: React.FC = React.memo(function Sidebar() {
       const remaining = current.filter((path) => !isTrashedPath(path));
       if (remaining.length !== current.length) saveVaultBookmarks(rootPath, remaining);
       if (!stillHere()) return;
+      movePositions(rootPath, p => isTrashedPath(p) ? "" : p);
       useWorkspaceStore.setState((state) => ({
         bookmarks: remaining,
+        closed: state.closed.filter(c => !isTrashedPath(c.path)),
         activeNoteDoc: state.activeNoteDoc && isTrashedPath(state.activeNoteDoc.path) ? null : state.activeNoteDoc,
         revealPath: state.revealPath && isTrashedPath(state.revealPath.path) ? undefined : state.revealPath,
         sidePeekPath: state.sidePeekPath && isTrashedPath(state.sidePeekPath) ? null : state.sidePeekPath,
@@ -217,7 +221,7 @@ export const Sidebar: React.FC = React.memo(function Sidebar() {
             p.activeTabId && tabs.some((t) => t.id === p.activeTabId)
               ? p.activeTabId
               : tabs[tabs.length - 1]?.id ?? null;
-          return { ...p, tabs, activeTabId };
+          return { ...p, ...updateHistory(p, path => isTrashedPath(path) ? "" : path), tabs, activeTabId };
         }),
       }));
       await refreshVault();

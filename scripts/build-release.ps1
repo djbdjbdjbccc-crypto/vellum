@@ -173,6 +173,7 @@ try {
   Copy-Item -LiteralPath (Join-Path $Root "tools\vellum_py_bridge.py") -Destination (Join-Path $PkgDir "tools\vellum_py_bridge.py")
   Copy-Item -LiteralPath (Join-Path $Root "scripts\install-mcp.ps1") -Destination (Join-Path $PkgDir "scripts\install-mcp.ps1")
 
+  Copy-Item -LiteralPath (Join-Path $Root "docs/mcp-clients.md") -Destination (Join-Path $PkgDir "MCP.md")
   foreach ($docFile in @("LICENSE", "THIRD_PARTY_NOTICES.md")) {
     $docSrc = Join-Path $Root $docFile
     if (-not (Test-Path -LiteralPath $docSrc)) {
@@ -201,7 +202,9 @@ try {
 ## 2. 三种运行入口
 - **桌面应用（推荐）**：直接运行 ``Vellum.exe``（无控制台窗口，离线可用，无需账号或 AI 密钥）。
 - **独立本地 Web 服务**：运行 ``.\vellum-server.exe``（默认监听 ``http://127.0.0.1:3847``，自动加载同目录 ``dist/`` 前端静态资源；可通过 ``VELLUM_PORT`` 修改端口，``VELLUM_VAULT`` 指定笔记库）。
-- **AI 编程客户端 MCP 接入**：
+- **页内查找** 在笔记中用 Ctrl+F 查找、Ctrl+H 替换，Esc 返回正文。源码模式还会匹配属性和 Markdown 标记。
+- **MCP 连接**
+  - 打开设置 → MCP 连接，选择 DeepSeek Harness、Qoder、WorkBuddy 等客户端，按提示复制对应配置。只接入可信客户端。
   - Stdio 模式：由客户端按需调用 ``vellum-mcp.exe --vault "D:\Notes"``。
   - Streamable HTTP 模式：保持 ``vellum-server.exe`` 在本机运行，连接 ``http://127.0.0.1:3847/mcp``。
   - 可用随包脚本先预览配置（不落盘）：``.\scripts\install-mcp.ps1 -Client cursor -Vault "D:\Notes" -DryRun``。

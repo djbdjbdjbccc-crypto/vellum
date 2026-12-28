@@ -1,3 +1,5 @@
+import { movePositions } from "./readingPositions";
+import { updateHistory } from "./workspaceSession";
 import { remember } from "./locations";
 import type { VaultTreeNode } from "../types/vellum";
 import { vellumApi } from "./api";
@@ -16,14 +18,17 @@ export function remapPages(map: Record<string, string>, renamed?: string, title?
   dropSessions(root, oldPaths);
   remember(root, undefined, map);
   const path = (p: string) => map[p] ?? p;
+  movePositions(root, path);
   useWorkspaceStore.setState((state) => {
     const bookmarks = state.bookmarks.map(path);
     saveVaultBookmarks(root, bookmarks);
     return {
       bookmarks,
+      closed: state.closed.map(c => ({ ...c, path: path(c.path) })),
       sidePeekPath: state.sidePeekPath ? path(state.sidePeekPath) : null,
       panes: state.panes.map((p) => ({
         ...p,
+        ...updateHistory(p, path),
         tabs: p.tabs.map((t) => ({
           ...t,
           path: path(t.path),

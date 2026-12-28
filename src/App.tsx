@@ -1,3 +1,4 @@
+import { PaneTabs } from "./components/workspace/PaneTabs";
 import { shortcut, showShortcuts, composing } from "./lib/shortcuts";
 import { Shortcuts } from "./components/workspace/Shortcuts";
 import { ActionDialogHost } from "./components/workspace/ActionDialog";
@@ -88,8 +89,6 @@ export const App: React.FC = () => {
     panes,
     activePaneId,
     setActivePane,
-    setActiveTab,
-    closeTab,
     splitCurrentPane,
     closePane,
     sidePeekPath,
@@ -227,6 +226,13 @@ export const App: React.FC = () => {
           }
           break;
         }
+        case "back":
+        case "forward":
+          s.navigate(action);
+          break;
+        case "reopen":
+          s.reopen();
+          break;
         case "prev":
         case "next":
         case "close": {
@@ -254,10 +260,22 @@ export const App: React.FC = () => {
     const escape = (e: KeyboardEvent) => {
       if (e.key === "Escape") onKey(e);
     };
+    const mouseNav = (e: MouseEvent) => {
+      if (e.button !== 3 && e.button !== 4) return;
+      e.preventDefault();
+      const s = useWorkspaceStore.getState();
+      if (e.type === "mouseup" && !s.settingsOpen && !s.converterOpen && !s.trashOpen &&
+          !s.commandPaletteOpen && !s.sidePeekPath && !document.querySelector("dialog[open],[role=menu]"))
+        s.navigate(e.button === 3 ? "back" : "forward");
+    };
+    window.addEventListener("mousedown", mouseNav, true);
+    window.addEventListener("mouseup", mouseNav, true);
     window.addEventListener("vellum:shortcuts", openHelp);
     window.addEventListener("keydown", capture, true);
     window.addEventListener("keydown", escape);
     return () => {
+      window.removeEventListener("mousedown", mouseNav, true);
+      window.removeEventListener("mouseup", mouseNav, true);
       window.removeEventListener("vellum:shortcuts", openHelp);
       window.removeEventListener("keydown", capture, true);
       window.removeEventListener("keydown", escape);
@@ -436,7 +454,7 @@ export const App: React.FC = () => {
 
         <button
           className="vellum-icon-btn"
-          title="MCP 编程软件一键适配 (Cursor / Claude Code / VS Code / Windsurf)"
+          title="MCP 连接 · 将笔记库接入 AI 客户端"
           onClick={() => openSettings("mcp")}
         >
           <Terminal size={16} />
@@ -519,46 +537,14 @@ export const App: React.FC = () => {
 
             return (
               <section
-                key={pane.id}
+                key={JSON.stringify([workspaceRoot, pane.id])}
                 className="vellum-pane"
                 data-active={isFocused}
                 onMouseDown={() => setActivePane(pane.id)}
               >
                 {/* Pane Tab Bar */}
                 <div className="vellum-tabbar">
-                  <div className="tab-scroll">
-                    {pane.tabs.map((tab) => {
-                      const isActive = tab.id === pane.activeTabId;
-                      return (
-                        <div
-                          key={tab.id}
-                          className={`vellum-tab ${isActive ? "active" : ""}`}
-                          onClick={() => setActiveTab(pane.id, tab.id)}
-                        >
-                          <button
-                            type="button"
-                            className="tab-label"
-                            aria-current={isActive ? "page" : undefined}
-                            title={tab.title}
-                            onFocus={() => setActivePane(pane.id)}
-                          >
-                            {renderTabIcon(tab)}
-                            <span>{tab.title}</span>
-                          </button>
-                          <button
-                            className="vellum-tab-close"
-                            aria-label={`关闭标签页 ${tab.title}`}
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              closeTab(pane.id, tab.id);
-                            }}
-                          >
-                            <X size={11} />
-                          </button>
-                        </div>
-                      );
-                    })}
-                  </div>
+                  <PaneTabs pane={pane} renderIcon={renderTabIcon} />
                   <div className="pane-tools">
                     {isFocused && !writing && activeTab?.kind === "note" && corePlugins.backlinks && (
                       <button

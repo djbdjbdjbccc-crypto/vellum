@@ -2,6 +2,8 @@ const { spawnSync } = require("node:child_process");
 const modes = [
   "",
   "--writing",
+  "--find",
+  "--session",
   "--blocks",
   "--database",
   "--links",

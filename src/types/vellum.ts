@@ -501,6 +501,7 @@ export interface InlineAiRequest {
 export type TabKind = "note" | "database" | "canvas" | "graph" | "tasks" | "study" | "knowledge";
 
 export interface WorkspaceTab {
+  pinned?: boolean;
   knowledge?: {source:import("../components/knowledge/model").SourceSet;view:import("../components/knowledge/model").View};
   id: string;
   kind: TabKind;
@@ -510,6 +511,8 @@ export interface WorkspaceTab {
 }
 
 export interface WorkspacePane {
+  back?: string[];
+  forward?: string[];
   id: string;
   tabs: WorkspaceTab[];
   activeTabId: string | null;

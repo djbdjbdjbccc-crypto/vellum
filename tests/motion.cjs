@@ -51,7 +51,7 @@ module.exports = async ({ page, btn, rich, read, root, eventually, desktop }) =>
   await search.waitFor({ state: "detached" });
   for (const opener of [
     page.getByTitle(/一键格式转换/),
-    page.getByTitle(/MCP 编程软件/),
+    page.getByTitle(/MCP 连接/),
     page.getByTitle("回收站", { exact: true }),
   ]) {
     await opener.click();

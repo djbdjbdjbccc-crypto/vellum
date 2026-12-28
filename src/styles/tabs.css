@@ -1,0 +1,26 @@
+.tab-travel { display: flex; flex: none; }
+.vellum-tabbar .tab-travel button, .vellum-tabbar .tab-options {
+  width: 24px;
+  height: 28px;
+  flex: none;
+}
+.tab-travel button:disabled, .tab-menu button:disabled {
+  opacity: .38;
+  cursor: default;
+  pointer-events: none;
+}
+.vellum-pop.tab-menu {
+  position: fixed;
+  z-index: 500;
+  max-height: calc(100dvh - 14px);
+  overflow: auto;
+}
+.vellum-tabbar .tab-scroll { min-width: 0; }
+.vellum-tabbar { container-type: inline-size; }
+@container (max-width: 420px) {
+  .tab-travel { display: none; }
+  .vellum-tabbar .vellum-tab { max-width: 100%; }
+}
+@container (max-width: 300px) {
+  .vellum-tabbar .page-connections-trigger { display: none; }
+}

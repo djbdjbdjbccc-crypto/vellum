@@ -2,6 +2,24 @@
 
 本文件记录 Vellum 的公开发布及前置工程迭代记录。
 
+## v0.2.3 — 工作区恢复与标签导航
+
+- 各笔记库分别记住打开的文件标签、排列、固定状态、分屏和当前页面。再次进入时跳过已失效的文件。
+- 富块和源码分别记住选区和阅读位置。从搜索、双链和大纲跳转时优先定位目标。
+- 用标签栏箭头、Alt+← / Alt+→ 或鼠标侧键浏览本分屏的文件访问记录。右键或「…」可固定、移动、关闭其他或右侧标签，以及重新打开已关闭的文件。桌面版支持 Ctrl+Shift+T。
+- 关闭前检查笔记保存结果。遇到写入失败或冲突时保留标签。标签和阅读位置缓存在本机，详见数据与备份指南。
+
+## v0.2.2 — 页内查找与替换
+
+- 从「更多页面操作」打开查找与替换。Ctrl+F 查找，Ctrl+H 展开替换，Enter 和 Shift+Enter 跳转，Esc 返回编辑。
+- 富块模式匹配正文中的连续文本。源码模式包含 Markdown 标记和页面属性。支持区分大小写、选中文字直接查找、逐项替换和批量撤销。
+- 批量修改多处前显示数量并确认。等待确认时如内容已更新，则中止替换。
+
+## v0.2.1 — 本地 MCP 客户端接入
+
+- 设置 → MCP 连接新增 DeepSeek Harness、Qoder 和 WorkBuddy。按客户端生成 Stdio 和 Streamable HTTP 两种配置，可复制 DeepSeek Harness 的独立字段或 Cordis YAML。
+- 随包脚本支持三个新客户端的预览。Qoder 和 WorkBuddy 仅在明确指定 JSON 路径时才合并，DeepSeek Harness 使用手动配置，避免覆盖已有插件列表。
+
 ## v0.2.0 — 首次公开发布 (Windows x64)
 
 - **首次开源发布**：以 MIT 许可证公开发布 Vellum Windows x64 便携版（桌面端 `Vellum.exe`、独立本地 Web 服务 `vellum-server.exe`、MCP 服务 `vellum-mcp.exe`）与完整源码，随包提供 `SHA256SUMS`、逐文件清单与完整 `THIRD_PARTY_LICENSES.txt`。
